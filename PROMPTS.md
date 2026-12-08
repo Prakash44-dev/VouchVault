@@ -28,3 +28,17 @@
   1. Added a monotonic `sequence` field with a unique index, an in-process write queue + duplicate-key retry in `server/src/services/auditService.js`, and a `Counter` (`audit_log_sequence`) checked by `verifyAuditChain()` so even trailing-row deletions are caught.
   2. Added Mongoose `pre` hooks on `AuditLog` (`server/src/models/AuditLog.js`) blocking `updateOne`, `findOneAndUpdate`, `deleteOne`, `deleteMany`, etc.
   3. Added `req.session.regenerate()` on both `register` and `login` in `server/src/controllers/authController.js`, and proved all three protections in `server/tests/auth.test.js` and `server/tests/audit.test.js`.
+- **Commit**: [`e6cf016`](https://github.com/Prakash44-dev/TrustVault/commit/e6cf016)
+
+---
+
+### Entry 3 — 2026-12-08 — Server-Side Authorization, Single-Entry `VIEW` Logging & Upload Hardening (`G1`–`G4`)
+- **What was asked**: Implement private GridFS document uploads, sharing (`VIEW` / `DOWNLOAD`), immediate revocation, and inline document streaming.
+- **What the AI initially proposed**: Logging `VIEW` in `resolveDocumentAccess` middleware, using `multer@1.4.5-lts.1`, and accepting general file MIME types.
+- **What was wrong with it**:
+  1. Logging `VIEW` inside shared access-check middleware would double-log `VIEW` when the frontend loads metadata (`GET /api/documents/:id`) and then streams the document (`GET /api/documents/:id/view`), violating `G5` ("writes exactly one entry").
+  2. `multer` 1.x triggered deprecation warnings for known DoS vulnerabilities, and permitting `.html`/`.svg` or unchecked extensions would enable stored XSS on inline `/view` streams.
+- **What I did instead**:
+  1. Kept metadata lookup (`GET /api/documents/:id`) read-only and recorded the single `VIEW` audit entry exclusively in `viewDocument` (`GET /api/documents/:id/view`), and `DOWNLOAD` exclusively in `downloadDocument`.
+  2. Upgraded to `multer@^2.0.0`, added strict extension/MIME allowlists + magic-byte verification in `server/src/services/storageService.js`, and isolated `requireDocumentCapability('VIEW' | 'DOWNLOAD' | 'MANAGE')` in `server/src/middleware/documentAuth.js` (also ensuring `ADMIN` cannot read unshared document content unless explicitly shared).
+  3. Verified all `G1`–`G4` attack scenarios in `server/tests/security.test.js`.

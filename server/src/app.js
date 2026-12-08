@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createAuditRouter } from './routes/auditRoutes.js';
+import { createDocumentRouter } from './routes/documentRoutes.js';
 
 export function createApp({
   clientUrl = 'http://localhost:5173',
@@ -55,6 +56,7 @@ export function createApp({
   });
 
   app.use('/api/auth', createAuthRouter({ nodeEnv }));
+  app.use('/api/documents', createDocumentRouter({ maxFileSizeBytes }));
   app.use('/api/audit', createAuditRouter());
 
   app.use((_req, res) => {
@@ -62,9 +64,13 @@ export function createApp({
   });
 
   app.use((err, _req, res, _next) => {
+    if (err?.name === 'MulterError') {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      return res.status(status).json({ error: err.message });
+    }
     const status = err.status || 500;
     const message = status >= 500 ? 'Internal server error' : err.message;
-    res.status(status).json({ error: message });
+    return res.status(status).json({ error: message });
   });
 
   return app;
