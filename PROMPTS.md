@@ -42,3 +42,18 @@
   1. Kept metadata lookup (`GET /api/documents/:id`) read-only and recorded the single `VIEW` audit entry exclusively in `viewDocument` (`GET /api/documents/:id/view`), and `DOWNLOAD` exclusively in `downloadDocument`.
   2. Upgraded to `multer@^2.0.0`, added strict extension/MIME allowlists + magic-byte verification in `server/src/services/storageService.js`, and isolated `requireDocumentCapability('VIEW' | 'DOWNLOAD' | 'MANAGE')` in `server/src/middleware/documentAuth.js` (also ensuring `ADMIN` cannot read unshared document content unless explicitly shared).
   3. Verified all `G1`–`G4` attack scenarios in `server/tests/security.test.js`.
+- **Commit**: [`0a18dd7`](https://github.com/Prakash44-dev/TrustVault/commit/0a18dd7)
+
+---
+
+### Entry 4 — 2026-12-08 — In-App PDF Viewer CSP & Same-Origin Session Serving
+- **What was asked**: Build the React frontend (`My Documents`, `Shared With Me`, `Document Viewer`, `Share/Revoke Modal`, `Audit Trail`) and configure production serving.
+- **What the AI initially proposed**: Default `helmet()` middleware and separate Vercel static hosting calling Render API URLs directly.
+- **What was wrong with it**:
+  1. Default `helmet()` sets `object-src 'none'`, which blocks `<iframe src="/api/documents/:id/view">` PDF embedding in Chromium browsers.
+  2. Calling `/api/documents/:id/view` via `fetch()` in React before rendering `<iframe src=...>` would trigger **two** `VIEW` audit entries per document open.
+  3. Separate frontend/backend origins cause Incognito browsers to drop third-party `HttpOnly` cookies.
+- **What I did instead**:
+  1. Configured Helmet CSP in `server/src/app.js` with `frame-src 'self'` and `object-src 'self'`.
+  2. In `client/src/pages/DocumentViewerPage.jsx`, loaded metadata from `/api/documents/:id` (read-only) and fetched `/view` once (via `<iframe>` for PDFs, `<img>` for images, or `fetch()` for plain text).
+  3. Added `SERVE_CLIENT=true` static SPA serving in `server/src/app.js` plus `render.yaml` so production runs same-origin on Render with zero third-party cookie blocking.

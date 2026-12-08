@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import session from 'express-session';
 import helmet from 'helmet';
@@ -6,6 +9,9 @@ import { createAuthRouter } from './routes/authRoutes.js';
 import { createAuditRouter } from './routes/auditRoutes.js';
 import { createDocumentRouter } from './routes/documentRoutes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 export function createApp({
   clientUrl = 'http://localhost:5173',
   nodeEnv = process.env.NODE_ENV || 'development',
@@ -13,6 +19,7 @@ export function createApp({
   auditHmacSecret = 'dev-audit-hmac-secret-change-in-prod',
   adminBootstrapEmail = '',
   maxFileSizeBytes = 10 * 1024 * 1024,
+  serveClient = false,
   sessionStore = undefined,
 } = {}) {
   const app = express();
@@ -26,7 +33,17 @@ export function createApp({
   }
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          'frame-src': ["'self'"],
+          'object-src': ["'self'"],
+        },
+      },
+    })
+  );
   app.use(
     cors({
       origin: clientUrl,
@@ -58,6 +75,18 @@ export function createApp({
   app.use('/api/auth', createAuthRouter({ nodeEnv }));
   app.use('/api/documents', createDocumentRouter({ maxFileSizeBytes }));
   app.use('/api/audit', createAuditRouter());
+
+  if (serveClient) {
+    const clientDistDir = path.resolve(__dirname, '../../../client/dist');
+    const indexHtml = path.join(clientDistDir, 'index.html');
+    if (fs.existsSync(indexHtml)) {
+      app.use(express.static(clientDistDir));
+      app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api/')) return next();
+        return res.sendFile(indexHtml);
+      });
+    }
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

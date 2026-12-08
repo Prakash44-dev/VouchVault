@@ -12,5 +12,6 @@ export function getEnv() {
     clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
     maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_MB || 10) * 1024 * 1024,
     adminBootstrapEmail: (process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase(),
+    serveClient: process.env.SERVE_CLIENT === 'true',
   };
 }

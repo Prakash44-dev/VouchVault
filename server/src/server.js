@@ -22,6 +22,7 @@ async function startServer() {
     auditHmacSecret: env.auditHmacSecret,
     adminBootstrapEmail: env.adminBootstrapEmail,
     maxFileSizeBytes: env.maxFileSizeBytes,
+    serveClient: env.serveClient,
     sessionStore,
   });
 
