@@ -52,6 +52,24 @@ export function createApp({
   );
   app.use(express.json({ limit: '1mb' }));
 
+  const allowedOrigin = clientUrl.replace(/\/+$/, '');
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      return next();
+    }
+    const origin = req.headers.origin;
+    if (!origin) {
+      return next();
+    }
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    const hostHeader = req.get('host');
+    const sameHostOrigin = hostHeader ? `${req.protocol}://${hostHeader}` : '';
+    if (normalizedOrigin === allowedOrigin || normalizedOrigin === sameHostOrigin) {
+      return next();
+    }
+    return res.status(403).json({ error: 'Cross-origin state-changing request rejected' });
+  });
+
   app.use(
     session({
       name: 'trustvault.sid',

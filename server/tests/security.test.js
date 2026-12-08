@@ -217,4 +217,34 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
       });
     expect(spoofedPdf.status).toBe(400);
   });
+
+  it('rejects cross-origin state-changing CSRF requests and scopes ADMIN audit visibility', async () => {
+    const adminApp = createTestApp({ adminBootstrapEmail: 'admin@example.com' });
+    const { agent: alice } = await registerUser(adminApp, 'Alice', 'alice@example.com');
+    const { agent: admin, user: adminUser } = await registerUser(
+      adminApp,
+      'Sec Admin',
+      'admin@example.com'
+    );
+    expect(adminUser.role).toBe('ADMIN');
+
+    const uploadRes = await alice
+      .post('/api/documents')
+      .attach('file', SAMPLE_PDF, { filename: 'policy.pdf', contentType: 'application/pdf' });
+    const docId = uploadRes.body.document.id;
+
+    // Cross-origin POST must be blocked (CSRF defense)
+    const csrfRes = await alice
+      .post(`/api/documents/${docId}/share`)
+      .set('Origin', 'https://attacker.example.com')
+      .send({ email: 'admin@example.com', permission: 'VIEW' });
+    expect(csrfRes.status).toBe(403);
+
+    // ADMIN can inspect system audit trail & chain verification, yet cannot read unshared private content
+    const adminAudit = await admin.get('/api/audit');
+    expect(adminAudit.status).toBe(200);
+    expect(adminAudit.body.logs.some((l) => l.action === 'UPLOAD')).toBe(true);
+    expect(adminAudit.body.verification.valid).toBe(true);
+    expect((await admin.get(`/api/documents/${docId}/view`)).status).toBe(403);
+  });
 });

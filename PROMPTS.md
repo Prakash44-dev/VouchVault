@@ -57,3 +57,16 @@
   1. Configured Helmet CSP in `server/src/app.js` with `frame-src 'self'` and `object-src 'self'`.
   2. In `client/src/pages/DocumentViewerPage.jsx`, loaded metadata from `/api/documents/:id` (read-only) and fetched `/view` once (via `<iframe>` for PDFs, `<img>` for images, or `fetch()` for plain text).
   3. Added `SERVE_CLIENT=true` static SPA serving in `server/src/app.js` plus `render.yaml` so production runs same-origin on Render with zero third-party cookie blocking.
+- **Commit**: [`ab77284`](https://github.com/Prakash44-dev/TrustVault/commit/ab77284)
+
+---
+
+### Entry 5 — 2026-12-08 — Render Port/Origin Deployment Fix & CSRF Origin Verification
+- **What was asked**: Audit `render.yaml`, `server/src/config/env.js`, and session CSRF protections before live cloud deployment.
+- **What the AI initially generated**: Hardcoded `PORT: "5000"` in `render.yaml`, `CLIENT_URL` defaulting only to `http://localhost:5173`, and relied solely on `SameSite=Lax` cookies for CSRF protection without an `Origin` check.
+- **What was wrong with it**:
+  1. Hardcoding `PORT` in `render.yaml` conflicts with Render's runtime port assignment, and falling back to `http://localhost:5173` when `CLIENT_URL` is omitted breaks CORS/origin checks in production if `RENDER_EXTERNAL_URL` is set automatically by Render.
+  2. Relying only on `SameSite=Lax` leaves older clients or relaxed contexts without explicit server-side `Origin` verification on state-changing requests (`POST`/`DELETE`).
+- **What I did instead**:
+  1. Removed the hardcoded `PORT` override from `render.yaml` and updated `server/src/config/env.js` to fall back to `process.env.RENDER_EXTERNAL_URL`.
+  2. Added an explicit `Origin` verification middleware in `server/src/app.js` rejecting cross-origin mutating `/api` requests with `403`, and verified both CSRF rejection and `ADMIN` audit scoping in `server/tests/security.test.js`.
