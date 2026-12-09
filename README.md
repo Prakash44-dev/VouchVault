@@ -4,8 +4,8 @@ A zero-trust, server-enforced secure document-sharing application with immediate
 
 ## Live Deployment
 
-- **Public URL**: https://trustvault-2ebl.onrender.com
-- **API Health**: https://trustvault-2ebl.onrender.com/api/health
+- **Public URL**: https://vouchvault.onrender.com
+- **API Health**: https://vouchvault.onrender.com/api/health
 
 ## Core Security Guarantees
 
