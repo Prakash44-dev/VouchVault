@@ -51,7 +51,7 @@ export default function MyDocumentsPage() {
       setUploadTitle('');
       setSelectedFile(null);
       e.target.reset();
-      setNotice('Uploaded privately to TrustVault GridFS storage.');
+      setNotice('Uploaded privately to VouchVault GridFS storage.');
       await loadOwned();
     } catch (err) {
       setError(err.message);

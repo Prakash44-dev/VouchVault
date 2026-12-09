@@ -1,4 +1,4 @@
-# TrustVault AI Engineering Log (`PROMPTS.md`)
+# VouchVault AI Engineering Log (`PROMPTS.md`)
 
 > Honest, dated record of AI-assisted design and coding decisions, issues caught during review/testing, and exact fixes applied.
 

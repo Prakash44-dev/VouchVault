@@ -2,7 +2,7 @@
   "name": "trustvault",
   "version": "1.0.0",
   "private": true,
-  "description": "TrustVault - Secure Document Sharing with Server-Side Authorization and Tamper-Evident Audit Logs",
+  "description": "VouchVault - Secure Document Sharing with Server-Side Authorization and Tamper-Evident Audit Logs",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev:server": "npm --prefix server run dev",

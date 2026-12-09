@@ -1,6 +1,6 @@
-# TrustVault Threat Model (`THREATS.md`)
+# VouchVault Threat Model (`THREATS.md`)
 
-This document enumerates the concrete attack vectors against TrustVault, the server-side controls and code paths that mitigate each vector, the honest trust boundaries of those controls, and the automated Vitest + Supertest cases that verify them.
+This document enumerates the concrete attack vectors against VouchVault, the server-side controls and code paths that mitigate each vector, the honest trust boundaries of those controls, and the automated Vitest + Supertest cases that verify them.
 
 | ID | Threat / Attack Vector | Target Gate | Server-Side Mitigation & Code Path | Automated Test Proof |
 |---|---|---|---|---|

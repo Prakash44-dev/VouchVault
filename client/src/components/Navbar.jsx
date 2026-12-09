@@ -14,8 +14,8 @@ export default function Navbar() {
     <header className="navbar">
       <div className="navbar-inner">
         <Link to="/" className="brand">
-          <span className="brand-mark">TV</span>
-          <span>TrustVault</span>
+          <span className="brand-mark">VV</span>
+          <span>VouchVault</span>
         </Link>
 
         {user ? (

@@ -42,7 +42,7 @@ export default function AuthPage({ mode = 'login' }) {
     <div className="auth-container">
       <div className="card auth-card">
         <p className="eyebrow">Server-Side Sessions &amp; Access Control</p>
-        <h1>{isRegister ? 'Create your TrustVault account' : 'Sign in to TrustVault'}</h1>
+        <h1>{isRegister ? 'Create your VouchVault account' : 'Sign in to VouchVault'}</h1>
         <p className="muted">
           {isRegister
             ? 'Files you upload stay private by default until you explicitly share them.'

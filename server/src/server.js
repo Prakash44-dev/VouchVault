@@ -27,11 +27,11 @@ async function startServer() {
   });
 
   app.listen(env.port, () => {
-    console.log(`TrustVault server listening on port ${env.port} (${env.nodeEnv})`);
+    console.log(`VouchVault server listening on port ${env.port} (${env.nodeEnv})`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start TrustVault server:', err);
+  console.error('Failed to start VouchVault server:', err);
   process.exit(1);
 });
