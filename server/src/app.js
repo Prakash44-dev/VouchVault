@@ -62,13 +62,20 @@ export function createApp({
       return next();
     }
     const origin = req.headers.origin;
-    if (!origin) {
+    let sourceOrigin = origin ? origin.replace(/\/+$/, '') : '';
+    if (!sourceOrigin && req.headers.referer) {
+      try {
+        sourceOrigin = new URL(req.headers.referer).origin;
+      } catch {
+        return res.status(403).json({ error: 'Invalid Referer header on state-changing request' });
+      }
+    }
+    if (!sourceOrigin) {
       return next();
     }
-    const normalizedOrigin = origin.replace(/\/+$/, '');
     const hostHeader = req.get('host');
     const sameHostOrigin = hostHeader ? `${req.protocol}://${hostHeader}` : '';
-    if (normalizedOrigin === allowedOrigin || normalizedOrigin === sameHostOrigin) {
+    if (sourceOrigin === allowedOrigin || sourceOrigin === sameHostOrigin) {
       return next();
     }
     return res.status(403).json({ error: 'Cross-origin state-changing request rejected' });

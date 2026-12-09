@@ -236,12 +236,18 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
       .attach('file', SAMPLE_PDF, { filename: 'policy.pdf', contentType: 'application/pdf' });
     const docId = uploadRes.body.document.id;
 
-    // Cross-origin POST must be blocked (CSRF defense)
+    // Cross-origin POST must be blocked (CSRF defense: Origin and Referer fallback)
     const csrfRes = await alice
       .post(`/api/documents/${docId}/share`)
       .set('Origin', 'https://attacker.example.com')
       .send({ email: 'admin@example.com', permission: 'VIEW' });
     expect(csrfRes.status).toBe(403);
+
+    const refererCsrfRes = await alice
+      .post(`/api/documents/${docId}/share`)
+      .set('Referer', 'https://attacker.example.com/phish')
+      .send({ email: 'admin@example.com', permission: 'VIEW' });
+    expect(refererCsrfRes.status).toBe(403);
 
     // ADMIN can inspect system audit trail & chain verification, yet cannot read unshared private content
     const adminAudit = await admin.get('/api/audit');
