@@ -75,7 +75,9 @@ describe('Authentication & Server-Side Sessions', () => {
     const failedEvents = await AuditLog.find({ action: 'LOGIN_FAILED', outcome: 'DENIED' }).lean();
     expect(failedEvents).toHaveLength(1);
 
-    const logoutRes = await loginAgent.post('/api/auth/logout');
+    const logoutRes = await loginAgent
+      .post('/api/auth/logout')
+      .set('Origin', 'http://localhost:5173');
     expect(logoutRes.status).toBe(200);
 
     const afterLogout = await loginAgent.get('/api/auth/me');

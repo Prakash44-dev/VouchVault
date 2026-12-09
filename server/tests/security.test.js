@@ -45,6 +45,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const uploadRes = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .field('title', 'Board Financials')
       .attach('file', SAMPLE_PDF, { filename: 'financials.pdf', contentType: 'application/pdf' });
 
@@ -79,6 +80,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const uploadRes = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .field('title', 'Q4 Strategy')
       .attach('file', SAMPLE_PDF, { filename: 'strategy.pdf', contentType: 'application/pdf' });
     const docId = uploadRes.body.document.id;
@@ -86,6 +88,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
     // Share with Bob as VIEW only
     const shareViewRes = await alice
       .post(`/api/documents/${docId}/share`)
+      .set('Origin', 'http://localhost:5173')
       .send({ email: 'bob@example.com', permission: 'VIEW' });
     expect(shareViewRes.status).toBe(201);
 
@@ -107,6 +110,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
     // Upgrade Bob to DOWNLOAD
     const shareDlRes = await alice
       .post(`/api/documents/${docId}/share`)
+      .set('Origin', 'http://localhost:5173')
       .send({ email: 'bob@example.com', permission: 'DOWNLOAD' });
     expect(shareDlRes.status).toBe(201);
 
@@ -117,6 +121,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
     // G2: Revoke Bob's access and immediately re-test every previously working URL
     const revokeRes = await alice
       .post(`/api/documents/${docId}/revoke`)
+      .set('Origin', 'http://localhost:5173')
       .send({ targetUserId: bobUser.id });
     expect(revokeRes.status).toBe(200);
     expect(revokeRes.body.revoked).toBe(true);
@@ -145,14 +150,17 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const uploadRes = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .attach('file', SAMPLE_PDF, { filename: 'contract.pdf', contentType: 'application/pdf' });
     const docId = uploadRes.body.document.id;
 
     await alice
       .post(`/api/documents/${docId}/share`)
+      .set('Origin', 'http://localhost:5173')
       .send({ email: 'bob@example.com', permission: 'DOWNLOAD' });
     await alice
       .post(`/api/documents/${docId}/share`)
+      .set('Origin', 'http://localhost:5173')
       .send({ email: 'charlie@example.com', permission: 'VIEW' });
 
     // Bob (shared recipient) cannot share, revoke Charlie, view permissions, view audit, or delete
@@ -160,24 +168,33 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
       (
         await bob
           .post(`/api/documents/${docId}/share`)
+          .set('Origin', 'http://localhost:5173')
           .send({ email: 'charlie@example.com', permission: 'DOWNLOAD' })
       ).status
     ).toBe(403);
 
     expect(
-      (await bob.post(`/api/documents/${docId}/revoke`).send({ targetUserId: charlieUser.id }))
-        .status
+      (
+        await bob
+          .post(`/api/documents/${docId}/revoke`)
+          .set('Origin', 'http://localhost:5173')
+          .send({ targetUserId: charlieUser.id })
+      ).status
     ).toBe(403);
 
     expect((await bob.get(`/api/documents/${docId}/permissions`)).status).toBe(403);
     expect((await bob.get(`/api/audit/documents/${docId}`)).status).toBe(403);
-    expect((await bob.delete(`/api/documents/${docId}`)).status).toBe(403);
+    expect(
+      (await bob.delete(`/api/documents/${docId}`).set('Origin', 'http://localhost:5173')).status
+    ).toBe(403);
 
     // Charlie still has VIEW access (Bob's revoke attempt had zero effect)
     expect((await charlie.get(`/api/documents/${docId}/view`)).status).toBe(200);
 
     // Alice (owner) deletes the document; GridFS file and access disappear immediately
-    const delRes = await alice.delete(`/api/documents/${docId}`);
+    const delRes = await alice
+      .delete(`/api/documents/${docId}`)
+      .set('Origin', 'http://localhost:5173');
     expect(delRes.status).toBe(200);
     expect((await alice.get(`/api/documents/${docId}/view`)).status).toBe(404);
     expect((await bob.get(`/api/documents/${docId}/download`)).status).toBe(403);
@@ -198,6 +215,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const htmlRes = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .attach('file', Buffer.from('<script>alert(1)</script>'), {
         filename: 'xss.html',
         contentType: 'text/html',
@@ -206,6 +224,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const svgRes = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .attach('file', Buffer.from('<svg onload="alert(1)"></svg>'), {
         filename: 'evil.svg',
         contentType: 'image/svg+xml',
@@ -214,6 +233,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const spoofedPdf = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .attach('file', Buffer.from('not actually a pdf'), {
         filename: 'fake.pdf',
         contentType: 'application/pdf',
@@ -233,10 +253,11 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
 
     const uploadRes = await alice
       .post('/api/documents')
+      .set('Origin', 'http://localhost:5173')
       .attach('file', SAMPLE_PDF, { filename: 'policy.pdf', contentType: 'application/pdf' });
     const docId = uploadRes.body.document.id;
 
-    // Cross-origin POST must be blocked (CSRF defense: Origin and Referer fallback)
+    // Cross-origin POST must be blocked (CSRF defense: Origin, Referer, and missing-both with cookie)
     const csrfRes = await alice
       .post(`/api/documents/${docId}/share`)
       .set('Origin', 'https://attacker.example.com')
@@ -248,6 +269,11 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
       .set('Referer', 'https://attacker.example.com/phish')
       .send({ email: 'admin@example.com', permission: 'VIEW' });
     expect(refererCsrfRes.status).toBe(403);
+
+    const missingHeadersCsrfRes = await alice
+      .post(`/api/documents/${docId}/share`)
+      .send({ email: 'admin@example.com', permission: 'VIEW' });
+    expect(missingHeadersCsrfRes.status).toBe(403);
 
     // ADMIN can inspect system audit trail & chain verification, yet cannot read unshared private content
     const adminAudit = await admin.get('/api/audit');

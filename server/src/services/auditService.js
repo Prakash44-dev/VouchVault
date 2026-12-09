@@ -32,6 +32,11 @@ export function computeAuditHmac(entry, secret) {
   return crypto.createHmac('sha256', secret).update(payload).digest('hex');
 }
 
+export function computeCounterHmac(sequence, headHash, secret) {
+  const payload = JSON.stringify([AUDIT_COUNTER_ID, sequence, headHash]);
+  return crypto.createHmac('sha256', secret).update(payload).digest('hex');
+}
+
 export async function recordAuditEvent(
   {
     actorId = null,
@@ -51,7 +56,7 @@ export async function recordAuditEvent(
   }
 
   return enqueueAuditWrite(async () => {
-    const maxAttempts = 3;
+    const maxAttempts = 8;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       const latest = await AuditLog.findOne().sort({ sequence: -1 }).lean();
@@ -75,14 +80,27 @@ export async function recordAuditEvent(
       };
 
       const entryHash = computeAuditHmac(candidate, auditHmacSecret);
+      const counterHmac = computeCounterHmac(sequence, entryHash, auditHmacSecret);
 
       try {
         const created = await AuditLog.create({ ...candidate, entryHash });
-        await Counter.findByIdAndUpdate(
-          AUDIT_COUNTER_ID,
-          { $max: { seq: sequence } },
-          { upsert: true }
-        );
+        try {
+          await Counter.findOneAndUpdate(
+            { _id: AUDIT_COUNTER_ID, seq: { $lt: sequence } },
+            {
+              $set: {
+                seq: sequence,
+                headHash: entryHash,
+                hmac: counterHmac,
+              },
+            },
+            { upsert: true }
+          );
+        } catch (counterErr) {
+          if (counterErr?.code !== 11000) {
+            throw counterErr;
+          }
+        }
         return created;
       } catch (err) {
         if (err?.code === 11000 && attempt < maxAttempts) {
@@ -143,6 +161,49 @@ export async function verifyAuditChain(auditHmacSecret) {
     expectedPrevHash = entry.entryHash;
   }
 
+  if (entries.length === 0) {
+    if (counter && counter.seq !== 0) {
+      return {
+        valid: false,
+        checkedCount: 0,
+        expectedTotal,
+        reason: `Audit entries missing: counter expects ${counter.seq} entries, found 0`,
+        brokenAtSequence: 1,
+      };
+    }
+    return {
+      valid: true,
+      checkedCount: 0,
+      expectedTotal: 0,
+      headHash: GENESIS_HASH,
+    };
+  }
+
+  if (!counter || !counter.hmac) {
+    return {
+      valid: false,
+      checkedCount: entries.length,
+      expectedTotal,
+      reason: 'Audit counter signature missing or counter deleted',
+      brokenAtSequence: entries.length,
+    };
+  }
+
+  const expectedCounterHmac = computeCounterHmac(
+    counter.seq,
+    counter.headHash || '',
+    auditHmacSecret
+  );
+  if (counter.hmac !== expectedCounterHmac) {
+    return {
+      valid: false,
+      checkedCount: entries.length,
+      expectedTotal,
+      reason: 'Audit counter HMAC mismatch (counter tampered)',
+      brokenAtSequence: entries.length,
+    };
+  }
+
   if (entries.length !== expectedTotal) {
     return {
       valid: false,
@@ -153,10 +214,21 @@ export async function verifyAuditChain(auditHmacSecret) {
     };
   }
 
+  const actualHeadHash = entries[entries.length - 1].entryHash;
+  if (counter.headHash !== actualHeadHash) {
+    return {
+      valid: false,
+      checkedCount: entries.length,
+      expectedTotal,
+      reason: 'Audit head hash mismatch against signed counter',
+      brokenAtSequence: entries.length,
+    };
+  }
+
   return {
     valid: true,
     checkedCount: entries.length,
     expectedTotal,
-    headHash: entries.length > 0 ? entries[entries.length - 1].entryHash : GENESIS_HASH,
+    headHash: actualHeadHash,
   };
 }

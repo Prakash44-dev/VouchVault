@@ -28,8 +28,24 @@ export function createApp({
   app.locals.adminBootstrapEmail = adminBootstrapEmail;
   app.locals.maxFileSizeBytes = maxFileSizeBytes;
 
-  if (nodeEnv === 'production' && !sessionStore) {
-    throw new Error('A persistent MongoDB sessionStore is required in production.');
+  if (nodeEnv === 'production') {
+    if (!sessionStore) {
+      throw new Error('A persistent MongoDB sessionStore is required in production.');
+    }
+    if (
+      !sessionSecret ||
+      sessionSecret === 'dev-session-secret-change-in-prod' ||
+      sessionSecret.length < 32
+    ) {
+      throw new Error('A strong SESSION_SECRET (>= 32 chars) is required in production.');
+    }
+    if (
+      !auditHmacSecret ||
+      auditHmacSecret === 'dev-audit-hmac-secret-change-in-prod' ||
+      auditHmacSecret.length < 32
+    ) {
+      throw new Error('A strong AUDIT_HMAC_SECRET (>= 32 chars) is required in production.');
+    }
   }
 
   app.set('trust proxy', 1);
@@ -71,6 +87,11 @@ export function createApp({
       }
     }
     if (!sourceOrigin) {
+      if (req.headers.cookie) {
+        return res
+          .status(403)
+          .json({ error: 'Origin or Referer header required for cookie-authenticated requests' });
+      }
       return next();
     }
     const hostHeader = req.get('host');

@@ -37,17 +37,23 @@ export async function uploadDocument(req, res, next) {
       sha256: validated.sha256,
     });
 
-    await recordAuditEvent(
-      {
-        actorId: req.user._id,
-        actorEmail: req.user.email,
-        action: 'UPLOAD',
-        documentId: doc._id,
-        documentTitle: doc.title,
-        outcome: 'SUCCESS',
-      },
-      req.app.locals.auditHmacSecret
-    );
+    try {
+      await recordAuditEvent(
+        {
+          actorId: req.user._id,
+          actorEmail: req.user.email,
+          action: 'UPLOAD',
+          documentId: doc._id,
+          documentTitle: doc.title,
+          outcome: 'SUCCESS',
+        },
+        req.app.locals.auditHmacSecret
+      );
+    } catch (auditErr) {
+      await Document.deleteOne({ _id: doc._id }).catch(() => {});
+      await deleteGridFsFile(gridFsFileId).catch(() => {});
+      throw auditErr;
+    }
 
     return res.status(201).json({ document: doc.toJSON() });
   } catch (err) {
@@ -287,10 +293,18 @@ export async function shareDocument(req, res, next) {
       return res.status(400).json({ error: 'Cannot share a document with its owner' });
     }
 
-    await Permission.updateMany(
-      { documentId: doc._id, sharedWithId: targetUser._id, status: 'ACTIVE' },
-      { $set: { status: 'REVOKED', revokedAt: new Date(), revokedBy: req.user._id } }
-    );
+    const previousActive = await Permission.findOne({
+      documentId: doc._id,
+      sharedWithId: targetUser._id,
+      status: 'ACTIVE',
+    });
+
+    if (previousActive) {
+      previousActive.status = 'REVOKED';
+      previousActive.revokedAt = new Date();
+      previousActive.revokedBy = req.user._id;
+      await previousActive.save();
+    }
 
     const created = await Permission.create({
       documentId: doc._id,
@@ -301,20 +315,31 @@ export async function shareDocument(req, res, next) {
       grantedAt: new Date(),
     });
 
-    await recordAuditEvent(
-      {
-        actorId: req.user._id,
-        actorEmail: req.user.email,
-        action: 'SHARE',
-        documentId: doc._id,
-        documentTitle: doc.title,
-        targetUserId: targetUser._id,
-        targetEmail: targetUser.email,
-        permission: permissionLevel,
-        outcome: 'SUCCESS',
-      },
-      req.app.locals.auditHmacSecret
-    );
+    try {
+      await recordAuditEvent(
+        {
+          actorId: req.user._id,
+          actorEmail: req.user.email,
+          action: 'SHARE',
+          documentId: doc._id,
+          documentTitle: doc.title,
+          targetUserId: targetUser._id,
+          targetEmail: targetUser.email,
+          permission: permissionLevel,
+          outcome: 'SUCCESS',
+        },
+        req.app.locals.auditHmacSecret
+      );
+    } catch (auditErr) {
+      await Permission.deleteOne({ _id: created._id }).catch(() => {});
+      if (previousActive) {
+        previousActive.status = 'ACTIVE';
+        previousActive.revokedAt = null;
+        previousActive.revokedBy = null;
+        await previousActive.save().catch(() => {});
+      }
+      throw auditErr;
+    }
 
     return res.status(201).json({
       permission: {
@@ -371,20 +396,28 @@ export async function revokeDocumentAccess(req, res, next) {
     activePerm.revokedBy = req.user._id;
     await activePerm.save();
 
-    await recordAuditEvent(
-      {
-        actorId: req.user._id,
-        actorEmail: req.user.email,
-        action: 'REVOKE',
-        documentId: doc._id,
-        documentTitle: doc.title,
-        targetUserId: targetUser._id,
-        targetEmail: targetUser.email,
-        permission: activePerm.permission,
-        outcome: 'SUCCESS',
-      },
-      req.app.locals.auditHmacSecret
-    );
+    try {
+      await recordAuditEvent(
+        {
+          actorId: req.user._id,
+          actorEmail: req.user.email,
+          action: 'REVOKE',
+          documentId: doc._id,
+          documentTitle: doc.title,
+          targetUserId: targetUser._id,
+          targetEmail: targetUser.email,
+          permission: activePerm.permission,
+          outcome: 'SUCCESS',
+        },
+        req.app.locals.auditHmacSecret
+      );
+    } catch (auditErr) {
+      activePerm.status = 'ACTIVE';
+      activePerm.revokedAt = null;
+      activePerm.revokedBy = null;
+      await activePerm.save().catch(() => {});
+      throw auditErr;
+    }
 
     return res.json({
       revoked: true,

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { AuditLog } from '../src/models/AuditLog.js';
+import { Counter } from '../src/models/Counter.js';
 import { Document } from '../src/models/Document.js';
 import { User } from '../src/models/User.js';
 import { recordAuditEvent, verifyAuditChain } from '../src/services/auditService.js';
@@ -48,6 +49,7 @@ describe('Tamper-Evident Audit Trail (G5)', () => {
 
     await expect(AuditLog.deleteOne({ _id: entry._id })).rejects.toThrow(/append-only/i);
     await expect(AuditLog.deleteMany({})).rejects.toThrow(/append-only/i);
+    await expect(Counter.deleteOne({ _id: 'audit_log_sequence' })).rejects.toThrow(/cannot be deleted/i);
   });
 
   it('rejects HTTP PUT/PATCH/DELETE attempts against audit endpoints', async () => {
@@ -58,10 +60,10 @@ describe('Tamper-Evident Audit Trail (G5)', () => {
       password: 'StrongPassword123!',
     });
 
-    const delRes = await agent.delete('/api/audit');
+    const delRes = await agent.delete('/api/audit').set('Origin', 'http://localhost:5173');
     expect(delRes.status).toBe(404);
 
-    const patchRes = await agent.patch('/api/audit');
+    const patchRes = await agent.patch('/api/audit').set('Origin', 'http://localhost:5173');
     expect(patchRes.status).toBe(404);
   });
 
@@ -99,6 +101,14 @@ describe('Tamper-Evident Audit Trail (G5)', () => {
     expect(afterTailDelete.valid).toBe(false);
     expect(afterTailDelete.brokenAtSequence).toBe(2);
     expect(afterTailDelete.reason).toMatch(/Trailing audit record/i);
+
+    // 4. Combined attack: attacker deletes trailing record AND lowers Counter.seq to match
+    await mongoose.connection.db
+      .collection('counters')
+      .updateOne({ _id: 'audit_log_sequence' }, { $set: { seq: 1 } });
+    const afterCombinedTamper = await verifyAuditChain(TEST_AUDIT_SECRET);
+    expect(afterCombinedTamper.valid).toBe(false);
+    expect(afterCombinedTamper.reason).toMatch(/Counter HMAC mismatch/i);
   });
 
   it('scopes audit logs so non-owners cannot view another owner document audit log (G4/G5)', async () => {

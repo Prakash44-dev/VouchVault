@@ -17,7 +17,7 @@ export async function runMigrations() {
 
   await Counter.findByIdAndUpdate(
     'audit_log_sequence',
-    { $setOnInsert: { seq: 0 } },
+    { $setOnInsert: { seq: 0, headHash: 'GENESIS', hmac: null } },
     { upsert: true }
   );
 }
