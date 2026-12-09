@@ -48,9 +48,9 @@ export default function AuthPage({ mode = 'login' }) {
         </div>
 
         <h1 className="hero-title">
-          Every access <span className="text-accent">vouched for</span>.
+          Every access <span className="text-crimson">vouched for</span>.
           <br />
-          Every action <span className="text-emerald">cryptographically sealed</span>.
+          Every action sealed in writing.
         </h1>
 
         <p className="hero-subtitle">

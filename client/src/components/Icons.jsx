@@ -9,7 +9,7 @@ export function VouchVaultLogo({ size = 22 }) {
       />
       <path
         d="M8.6 11.7l2.5 3.1 4.4-5.4"
-        stroke="#34d399"
+        stroke="currentColor"
         strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
