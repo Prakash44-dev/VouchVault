@@ -2,6 +2,11 @@
 
 A zero-trust, server-enforced secure document-sharing application with immediate access revocation and a tamper-evident, append-only audit trail.
 
+## Live Deployment
+
+- **Public URL**: https://trustvault-2ebl.onrender.com
+- **API Health**: https://trustvault-2ebl.onrender.com/api/health
+
 ## Core Security Guarantees
 
 - **G1 — No Unauthorized Access**: Every document metadata, view, download, share, revoke, and delete endpoint verifies authentication and document authorization server-side.
