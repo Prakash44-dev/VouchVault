@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ActivityIcon, DownloadIcon, LockIcon, ShieldIcon } from '../components/Icons.jsx';
 import { documentsApi } from '../services/api.js';
 
 export default function DocumentViewerPage() {
@@ -54,17 +55,26 @@ export default function DocumentViewerPage() {
 
   if (error) {
     return (
-      <div className="card">
-        <h1>Access Blocked</h1>
+      <div className="card blocked-card">
+        <div className="blocked-head">
+          <span className="blocked-icon">
+            <LockIcon size={22} />
+          </span>
+          <div>
+            <p className="eyebrow">VouchVault Zero-Trust Gate</p>
+            <h1>Access Blocked</h1>
+          </div>
+        </div>
         <div className="alert alert-error">{error}</div>
-        <p className="muted">
-          If your access was revoked or you are not authorized for this document ID, the server refuses all access immediately.
+        <p className="muted small-text">
+          If your access was revoked or you are not authorized for this document ID, the server
+          refuses all metadata, view, and download paths immediately.
         </p>
         <div className="doc-actions">
-          <Link to="/" className="btn btn-secondary">
+          <Link to="/" className="btn btn-secondary btn-sm">
             Back to My Documents
           </Link>
-          <Link to="/shared" className="btn btn-secondary">
+          <Link to="/shared" className="btn btn-secondary btn-sm">
             Back to Shared With Me
           </Link>
         </div>
@@ -81,29 +91,39 @@ export default function DocumentViewerPage() {
       <section className="card">
         <div className="section-head">
           <div>
+            <p className="eyebrow">Authenticated GridFS Stream</p>
             <div className="doc-title-row">
               <h1>{doc.title}</h1>
               <span className={`badge badge-${accessLevel.toLowerCase()}`}>{accessLevel}</span>
             </div>
-            <p className="muted small-text">
-              File: {doc.originalName} · Owner: {doc.owner?.name} ({doc.owner?.email}) · SHA-256:{' '}
-              <code>{doc.sha256.slice(0, 16)}…</code>
+            <p className="muted small-text doc-meta">
+              <span>File: {doc.originalName}</span>
+              <span>·</span>
+              <span>
+                Owner: {doc.owner?.name} ({doc.owner?.email})
+              </span>
+              <span>·</span>
+              <span>
+                SHA-256: <code>{doc.sha256.slice(0, 16)}…</code>
+              </span>
             </p>
           </div>
 
           <div className="doc-actions">
             {canDownload ? (
               <a href={documentsApi.downloadUrl(id)} className="btn btn-primary btn-sm">
-                Download File
+                <DownloadIcon size={14} />
+                <span>Download File</span>
               </a>
             ) : (
               <span className="badge badge-view" title="Server blocks /download for VIEW users">
-                Download Disabled (VIEW Only)
+                <ShieldIcon size={12} /> Download Disabled (VIEW Only)
               </span>
             )}
             {canManage && (
               <Link to={`/audit?doc=${doc.id}`} className="btn btn-secondary btn-sm">
-                Document Audit
+                <ActivityIcon size={14} />
+                <span>Document Audit</span>
               </Link>
             )}
             <Link to={canManage ? '/' : '/shared'} className="btn btn-secondary btn-sm">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ShieldIcon, UsersIcon } from './Icons.jsx';
 import { authApi, documentsApi } from '../services/api.js';
 
 export default function ShareModal({ documentItem, onClose, onUpdated }) {
@@ -95,8 +96,9 @@ export default function ShareModal({ documentItem, onClose, onUpdated }) {
       <div className="modal-card">
         <div className="modal-header">
           <div>
+            <p className="eyebrow">Owner-Enforced Sharing</p>
             <h2>Share &amp; Access Control</h2>
-            <p className="muted">{documentItem.title}</p>
+            <p className="muted small-text">{documentItem.title}</p>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
             Close
@@ -153,24 +155,32 @@ export default function ShareModal({ documentItem, onClose, onUpdated }) {
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Granting...' : 'Grant Access'}
+              <UsersIcon size={15} />
+              <span>{submitting ? 'Granting...' : 'Grant Access'}</span>
             </button>
           </div>
         </form>
 
         <div className="divider" />
 
-        <h3>Active Access ({activeShares.length})</h3>
+        <div className="section-head">
+          <h3>Active Vouches ({activeShares.length})</h3>
+          <span className="status-chip status-chip-compact">
+            <ShieldIcon size={12} />
+            <span>Revokes Instantly</span>
+          </span>
+        </div>
+
         {loadingHistory ? (
-          <p className="muted">Loading permissions...</p>
+          <p className="muted small-text">Loading permissions...</p>
         ) : activeShares.length === 0 ? (
-          <p className="muted">Private — no one else currently has access.</p>
+          <p className="muted small-text">Private — no one else currently has access.</p>
         ) : (
           <ul className="perm-list">
             {activeShares.map((item) => (
               <li key={item.id} className="perm-item">
                 <div>
-                  <strong>{item.name}</strong> <span className="muted">({item.email})</span>
+                  <strong>{item.name}</strong> <span className="muted small-text">({item.email})</span>
                 </div>
                 <div className="perm-actions">
                   <span className={`badge badge-${item.permission.toLowerCase()}`}>
@@ -191,11 +201,11 @@ export default function ShareModal({ documentItem, onClose, onUpdated }) {
 
         {revokedShares.length > 0 && (
           <details className="revoked-history">
-            <summary className="muted">Revoked history ({revokedShares.length})</summary>
+            <summary className="muted small-text">Revoked history ({revokedShares.length})</summary>
             <ul className="perm-list">
               {revokedShares.map((item) => (
                 <li key={item.id} className="perm-item">
-                  <span className="muted">
+                  <span className="muted small-text">
                     {item.email} ({item.permission})
                   </span>
                   <span className="badge badge-revoked">REVOKED</span>

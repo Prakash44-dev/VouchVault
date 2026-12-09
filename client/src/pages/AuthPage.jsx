@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ActivityIcon, LockIcon, ShieldIcon, VouchVaultLogo } from '../components/Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function AuthPage({ mode = 'login' }) {
@@ -39,13 +40,70 @@ export default function AuthPage({ mode = 'login' }) {
   }
 
   return (
-    <div className="auth-container">
-      <div className="card auth-card">
+    <div className="auth-shell">
+      <section className="auth-showcase">
+        <div className="hero-pill">
+          <VouchVaultLogo size={16} />
+          <span>VouchVault · Server-Enforced Document Security</span>
+        </div>
+
+        <h1 className="hero-title">
+          Every access <span className="text-accent">vouched for</span>.
+          <br />
+          Every action <span className="text-emerald">cryptographically sealed</span>.
+        </h1>
+
+        <p className="hero-subtitle">
+          Upload confidential documents to private MongoDB GridFS storage, share with strict
+          VIEW or DOWNLOAD boundaries, revoke access instantly, and verify an append-only
+          HMAC-SHA256 audit ledger.
+        </p>
+
+        <div className="feature-grid">
+          <div className="feature-tile">
+            <span className="feature-icon feature-icon-blue">
+              <LockIcon size={17} />
+            </span>
+            <div>
+              <h3>Private by Default</h3>
+              <p className="muted small-text">
+                Zero public file URLs. Every byte streams through server-side capability checks.
+              </p>
+            </div>
+          </div>
+
+          <div className="feature-tile">
+            <span className="feature-icon feature-icon-emerald">
+              <ShieldIcon size={17} />
+            </span>
+            <div>
+              <h3>Immediate Revocation</h3>
+              <p className="muted small-text">
+                Live permission lookups + no-store headers invalidate old links the instant you revoke.
+              </p>
+            </div>
+          </div>
+
+          <div className="feature-tile">
+            <span className="feature-icon feature-icon-cyan">
+              <ActivityIcon size={17} />
+            </span>
+            <div>
+              <h3>Tamper-Evident Ledger</h3>
+              <p className="muted small-text">
+                Sequential HMAC-SHA256 hash chain detects edits, gaps, or deleted trailing rows.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card auth-card">
         <p className="eyebrow">Server-Side Sessions &amp; Access Control</p>
-        <h1>{isRegister ? 'Create your VouchVault account' : 'Sign in to VouchVault'}</h1>
-        <p className="muted">
+        <h2>{isRegister ? 'Create your VouchVault account' : 'Sign in to VouchVault'}</h2>
+        <p className="muted small-text">
           {isRegister
-            ? 'Files you upload stay private by default until you explicitly share them.'
+            ? 'Files you upload stay private by default until you explicitly vouch for a colleague.'
             : 'Every document view, download, share, and revocation is enforced on the server.'}
         </p>
 
@@ -103,12 +161,12 @@ export default function AuthPage({ mode = 'login' }) {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
             {submitting ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
           </button>
         </form>
 
-        <p className="auth-switch muted">
+        <p className="auth-switch muted small-text">
           {isRegister ? (
             <>
               Already have an account? <Link to="/login">Log in</Link>
@@ -119,7 +177,7 @@ export default function AuthPage({ mode = 'login' }) {
             </>
           )}
         </p>
-      </div>
+      </section>
     </div>
   );
 }

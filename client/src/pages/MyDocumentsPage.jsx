@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ActivityIcon,
+  DownloadIcon,
+  EyeIcon,
+  FileIcon,
+  LockIcon,
+  ShieldIcon,
+  UploadIcon,
+  UsersIcon,
+} from '../components/Icons.jsx';
 import ShareModal from '../components/ShareModal.jsx';
 import { documentsApi } from '../services/api.js';
 
@@ -7,6 +17,14 @@ function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getFileTag(mimeType = '', originalName = '') {
+  const lower = originalName.toLowerCase();
+  if (mimeType === 'application/pdf' || lower.endsWith('.pdf')) return 'PDF';
+  if (mimeType.startsWith('image/')) return 'IMG';
+  if (mimeType.startsWith('text/')) return 'TXT';
+  return 'DOC';
 }
 
 export default function MyDocumentsPage() {
@@ -73,7 +91,11 @@ export default function MyDocumentsPage() {
   }
 
   async function handleDelete(doc) {
-    if (!window.confirm(`Permanently delete "${doc.title}"? This revokes all shares and deletes the encrypted blob.`)) {
+    if (
+      !window.confirm(
+        `Permanently delete "${doc.title}"? This revokes all shares and deletes the private GridFS blob.`
+      )
+    ) {
       return;
     }
     setError('');
@@ -87,16 +109,57 @@ export default function MyDocumentsPage() {
     }
   }
 
+  const privateCount = docs.filter((d) => d.shares.length === 0).length;
+  const activeShareCount = docs.reduce((sum, d) => sum + d.shares.length, 0);
+
   return (
     <div className="page-stack">
-      <section className="card">
+      <section className="stats-strip">
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-blue">
+            <FileIcon size={18} />
+          </span>
+          <div>
+            <span className="stat-label">Vaulted Files</span>
+            <strong className="stat-value">{docs.length}</strong>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-slate">
+            <LockIcon size={18} />
+          </span>
+          <div>
+            <span className="stat-label">Strictly Private</span>
+            <strong className="stat-value">{privateCount}</strong>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-emerald">
+            <UsersIcon size={18} />
+          </span>
+          <div>
+            <span className="stat-label">Active Vouches</span>
+            <strong className="stat-value">{activeShareCount}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="card card-elevated">
         <div className="section-head">
           <div>
+            <p className="eyebrow">Private GridFS Ingestion</p>
             <h1>Upload Confidential Document</h1>
-            <p className="muted">
-              Private by default. Allowed: PDF, PNG, JPG, WEBP, TXT, MD, CSV, DOCX, XLSX, PPTX (max 10 MB).
+            <p className="muted small-text">
+              Private by default with zero public URLs. Allowed: PDF, PNG, JPG, WEBP, TXT, MD, CSV,
+              DOCX, XLSX, PPTX (max 10 MB).
             </p>
           </div>
+          <span className="status-chip">
+            <ShieldIcon size={14} />
+            <span>Magic-Byte Verified</span>
+          </span>
         </div>
 
         {error && <div className="alert alert-error">{error}</div>}
@@ -115,7 +178,14 @@ export default function MyDocumentsPage() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="doc-file">File</label>
+            <label htmlFor="doc-file">
+              Select file{' '}
+              {selectedFile && (
+                <span className="selected-file-hint">
+                  — {selectedFile.name} ({formatBytes(selectedFile.size)})
+                </span>
+              )}
+            </label>
             <input
               id="doc-file"
               type="file"
@@ -125,7 +195,8 @@ export default function MyDocumentsPage() {
           </div>
 
           <button type="submit" className="btn btn-primary" disabled={uploading}>
-            {uploading ? 'Uploading...' : 'Upload Privately'}
+            <UploadIcon size={16} />
+            <span>{uploading ? 'Encrypting & Uploading...' : 'Upload Privately'}</span>
           </button>
         </form>
       </section>
@@ -134,28 +205,43 @@ export default function MyDocumentsPage() {
         <div className="section-head">
           <div>
             <h2>My Owned Documents ({docs.length})</h2>
-            <p className="muted">Only you can share, revoke, delete, or view the audit log for these files.</p>
+            <p className="muted small-text">
+              Only you can share, revoke, delete, or inspect the immutable audit trail for these files.
+            </p>
           </div>
         </div>
 
         {loading ? (
           <p className="muted">Loading your vault...</p>
         ) : docs.length === 0 ? (
-          <p className="muted">No documents uploaded yet.</p>
+          <div className="empty-state">
+            <LockIcon size={24} />
+            <h3>Your VouchVault is empty</h3>
+            <p className="muted small-text">
+              Upload a confidential PDF, image, or office document above to protect it behind
+              server-side authorization.
+            </p>
+          </div>
         ) : (
           <div className="doc-list">
             {docs.map((doc) => (
               <article key={doc.id} className="doc-card">
                 <div className="doc-main">
-                  <div>
+                  <div className="doc-info">
                     <div className="doc-title-row">
+                      <span className="file-type-pill">
+                        {getFileTag(doc.mimeType, doc.originalName)}
+                      </span>
                       <h3>{doc.title}</h3>
                       <span className="badge badge-owner">OWNER</span>
                       {doc.shares.length === 0 && <span className="badge badge-private">PRIVATE</span>}
                     </div>
-                    <p className="muted small-text">
-                      {doc.originalName} · {formatBytes(doc.sizeBytes)} · Uploaded{' '}
-                      {new Date(doc.createdAt).toLocaleString()}
+                    <p className="muted small-text doc-meta">
+                      <span>{doc.originalName}</span>
+                      <span>·</span>
+                      <span>{formatBytes(doc.sizeBytes)}</span>
+                      <span>·</span>
+                      <span>Uploaded {new Date(doc.createdAt).toLocaleString()}</span>
                     </p>
 
                     {doc.shares.length > 0 && (
@@ -181,20 +267,24 @@ export default function MyDocumentsPage() {
 
                   <div className="doc-actions">
                     <Link to={`/documents/${doc.id}`} className="btn btn-secondary btn-sm">
-                      View
+                      <EyeIcon size={14} />
+                      <span>View</span>
                     </Link>
                     <a href={documentsApi.downloadUrl(doc.id)} className="btn btn-secondary btn-sm">
-                      Download
+                      <DownloadIcon size={14} />
+                      <span>Download</span>
                     </a>
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
                       onClick={() => setShareDoc(doc)}
                     >
-                      Share
+                      <UsersIcon size={14} />
+                      <span>Share</span>
                     </button>
                     <Link to={`/audit?doc=${doc.id}`} className="btn btn-secondary btn-sm">
-                      Audit
+                      <ActivityIcon size={14} />
+                      <span>Audit</span>
                     </Link>
                     <button
                       type="button"

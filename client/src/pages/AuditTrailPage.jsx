@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ActivityIcon, ShieldIcon } from '../components/Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { auditApi } from '../services/api.js';
 
@@ -74,8 +75,9 @@ export default function AuditTrailPage() {
       <section className="card">
         <div className="section-head">
           <div>
+            <p className="eyebrow">Append-Only HMAC-SHA256 Ledger</p>
             <h1>Tamper-Evident Audit Trail</h1>
-            <p className="muted">
+            <p className="muted small-text">
               {user.role === 'ADMIN'
                 ? 'Admin scope: viewing full system append-only HMAC hash chain.'
                 : 'Owner scope: viewing append-only entries strictly for documents you own.'}
@@ -98,7 +100,8 @@ export default function AuditTrailPage() {
               onClick={handleVerifyChain}
               disabled={verifying}
             >
-              {verifying ? 'Verifying...' : 'Verify Hash Chain'}
+              <ShieldIcon size={14} />
+              <span>{verifying ? 'Verifying...' : 'Verify Hash Chain'}</span>
             </button>
           </div>
         </div>
@@ -108,7 +111,7 @@ export default function AuditTrailPage() {
             {verification.valid ? (
               <>
                 <strong>Chain Verified:</strong> {verification.checkedCount} append-only entries
-                verified with zero gaps or tampering.
+                verified with zero gaps, edits, or trailing deletions.
               </>
             ) : (
               <>
@@ -140,7 +143,14 @@ export default function AuditTrailPage() {
         {loading ? (
           <p className="muted">Loading audit entries...</p>
         ) : logs.length === 0 ? (
-          <p className="muted">No audit entries recorded in this scope yet.</p>
+          <div className="empty-state">
+            <ActivityIcon size={24} />
+            <h3>No audit entries in this scope</h3>
+            <p className="muted small-text">
+              Upload, share, view, download, or revoke a document you own to inspect its sealed
+              HMAC chain here.
+            </p>
+          </div>
         ) : (
           <div className="table-wrap">
             <table className="audit-table">
@@ -158,7 +168,7 @@ export default function AuditTrailPage() {
               <tbody>
                 {logs.map((entry) => (
                   <tr key={entry.id}>
-                    <td>{entry.sequence}</td>
+                    <td className="mono">{entry.sequence}</td>
                     <td className="mono small-text">
                       {new Date(entry.occurredAt).toLocaleString()}
                     </td>
