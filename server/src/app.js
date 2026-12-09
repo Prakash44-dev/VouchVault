@@ -76,7 +76,7 @@ export function createApp({
 
   app.use(
     session({
-      name: 'trustvault.sid',
+      name: 'vouchvault.sid',
       secret: sessionSecret,
       resave: false,
       saveUninitialized: false,
@@ -91,7 +91,7 @@ export function createApp({
   );
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'trustvault-api' });
+    res.json({ status: 'ok', service: 'vouchvault-api' });
   });
 
   app.use('/api/auth', createAuthRouter({ nodeEnv }));

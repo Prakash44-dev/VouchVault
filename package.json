@@ -1,5 +1,5 @@
 {
-  "name": "trustvault",
+  "name": "vouchvault",
   "version": "1.0.0",
   "private": true,
   "description": "VouchVault - Secure Document Sharing with Server-Side Authorization and Tamper-Evident Audit Logs",

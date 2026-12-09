@@ -13,7 +13,7 @@
 - **What I did instead**:
   1. Added a same-origin `/api` proxy in `client/vite.config.js` for local dev and planned same-origin routing (`vercel.json` rewrite or Express static serving) plus `app.set('trust proxy', 1)` in `server/src/app.js` for production.
   2. Chose **MongoDB GridFS** inside the same MongoDB Atlas database for private file storage so zero public URLs exist and files stream strictly through Express authorization middleware.
-- **Commit**: [`dcfb7ff`](https://github.com/Prakash44-dev/TrustVault/commit/dcfb7ff)
+- **Commit**: [`dcfb7ff`](https://github.com/Prakash44-dev/VouchVault/commit/dcfb7ff)
 
 ---
 
@@ -28,7 +28,7 @@
   1. Added a monotonic `sequence` field with a unique index, an in-process write queue + duplicate-key retry in `server/src/services/auditService.js`, and a `Counter` (`audit_log_sequence`) checked by `verifyAuditChain()` so even trailing-row deletions are caught.
   2. Added Mongoose `pre` hooks on `AuditLog` (`server/src/models/AuditLog.js`) blocking `updateOne`, `findOneAndUpdate`, `deleteOne`, `deleteMany`, etc.
   3. Added `req.session.regenerate()` on both `register` and `login` in `server/src/controllers/authController.js`, and proved all three protections in `server/tests/auth.test.js` and `server/tests/audit.test.js`.
-- **Commit**: [`e6cf016`](https://github.com/Prakash44-dev/TrustVault/commit/e6cf016)
+- **Commit**: [`e6cf016`](https://github.com/Prakash44-dev/VouchVault/commit/e6cf016)
 
 ---
 
@@ -42,7 +42,7 @@
   1. Kept metadata lookup (`GET /api/documents/:id`) read-only and recorded the single `VIEW` audit entry exclusively in `viewDocument` (`GET /api/documents/:id/view`), and `DOWNLOAD` exclusively in `downloadDocument`.
   2. Upgraded to `multer@^2.0.0`, added strict extension/MIME allowlists + magic-byte verification in `server/src/services/storageService.js`, and isolated `requireDocumentCapability('VIEW' | 'DOWNLOAD' | 'MANAGE')` in `server/src/middleware/documentAuth.js` (also ensuring `ADMIN` cannot read unshared document content unless explicitly shared).
   3. Verified all `G1`–`G4` attack scenarios in `server/tests/security.test.js`.
-- **Commit**: [`0a18dd7`](https://github.com/Prakash44-dev/TrustVault/commit/0a18dd7)
+- **Commit**: [`0a18dd7`](https://github.com/Prakash44-dev/VouchVault/commit/0a18dd7)
 
 ---
 
@@ -57,7 +57,7 @@
   1. Configured Helmet CSP in `server/src/app.js` with `frame-src 'self'` and `object-src 'self'`.
   2. In `client/src/pages/DocumentViewerPage.jsx`, loaded metadata from `/api/documents/:id` (read-only) and fetched `/view` once (via `<iframe>` for PDFs, `<img>` for images, or `fetch()` for plain text).
   3. Added `SERVE_CLIENT=true` static SPA serving in `server/src/app.js` plus `render.yaml` so production runs same-origin on Render with zero third-party cookie blocking.
-- **Commit**: [`ab77284`](https://github.com/Prakash44-dev/TrustVault/commit/ab77284)
+- **Commit**: [`ab77284`](https://github.com/Prakash44-dev/VouchVault/commit/ab77284)
 
 ---
 
@@ -70,7 +70,7 @@
 - **What I did instead**:
   1. Removed the hardcoded `PORT` override from `render.yaml` and updated `server/src/config/env.js` to fall back to `process.env.RENDER_EXTERNAL_URL`.
   2. Added an explicit `Origin` verification middleware in `server/src/app.js` rejecting cross-origin mutating `/api` requests with `403`, and verified both CSRF rejection and `ADMIN` audit scoping in `server/tests/security.test.js`.
-- **Commit**: [`44fd610`](https://github.com/Prakash44-dev/TrustVault/commit/44fd610)
+- **Commit**: [`44fd610`](https://github.com/Prakash44-dev/VouchVault/commit/44fd610)
 
 ---
 
@@ -86,4 +86,4 @@
   1. Fixed `clientDistDir` to `path.resolve(__dirname, '../../client/dist')` in `server/src/app.js`, disabled `hsts` and `upgrade-insecure-requests` outside `production`, and redirected `GET /` on port `5000` to `clientUrl` in `development`.
   2. Enabled `host: true` in `client/vite.config.js` and added a Show/Hide password toggle + mode-switch error reset in `client/src/pages/AuthPage.jsx` (`client/src/index.css`).
   3. Verified `GET /` and `GET /shared` return `200` with `SERVE_CLIENT=true`, rebuilt `client/dist`, and passed all 13 automated tests (`npm test`).
-- **Commit**: [`d57ffd0`](https://github.com/Prakash44-dev/TrustVault/commit/d57ffd0)
+- **Commit**: [`d57ffd0`](https://github.com/Prakash44-dev/VouchVault/commit/d57ffd0)

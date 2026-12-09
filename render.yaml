@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: trustvault
+    name: vouchvault
     runtime: node
     plan: free
     buildCommand: npm --prefix server install --omit=dev && npm --prefix client install --include=dev && npm run build:client

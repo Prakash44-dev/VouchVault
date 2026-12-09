@@ -157,7 +157,7 @@ export async function logout(req, res, next) {
       await destroySession(req);
     }
 
-    res.clearCookie('trustvault.sid');
+    res.clearCookie('vouchvault.sid');
     return res.json({ message: 'Logged out successfully' });
   } catch (err) {
     return next(err);

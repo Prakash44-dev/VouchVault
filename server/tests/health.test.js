@@ -10,7 +10,7 @@ describe('Health endpoint', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       status: 'ok',
-      service: 'trustvault-api',
+      service: 'vouchvault-api',
     });
   });
 });

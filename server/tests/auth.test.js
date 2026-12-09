@@ -35,7 +35,7 @@ describe('Authentication & Server-Side Sessions', () => {
     expect(res.body.user.passwordHash).toBeUndefined();
 
     const setCookie = res.headers['set-cookie']?.[0] || '';
-    expect(setCookie).toContain('trustvault.sid=');
+    expect(setCookie).toContain('vouchvault.sid=');
     expect(setCookie).toContain('HttpOnly');
 
     const meRes = await agent.get('/api/auth/me');
