@@ -70,3 +70,20 @@
 - **What I did instead**:
   1. Removed the hardcoded `PORT` override from `render.yaml` and updated `server/src/config/env.js` to fall back to `process.env.RENDER_EXTERNAL_URL`.
   2. Added an explicit `Origin` verification middleware in `server/src/app.js` rejecting cross-origin mutating `/api` requests with `403`, and verified both CSRF rejection and `ADMIN` audit scoping in `server/tests/security.test.js`.
+- **Commit**: [`44fd610`](https://github.com/Prakash44-dev/TrustVault/commit/44fd610)
+
+---
+
+### Entry 6 — 2026-12-09 — Pre-Deployment `SERVE_CLIENT` Path, Local Dev Proxy & Auth UX Fixes
+- **What was asked**: Audit `server/src/app.js`, Vite dev serving, and the login/signup flow before cloud deployment and live browser testing.
+- **What the AI initially generated**:
+  1. `path.resolve(__dirname, '../../../client/dist')` in `server/src/app.js` for `SERVE_CLIENT=true`.
+  2. Default `helmet()` settings in `development` (sending `Strict-Transport-Security` and `upgrade-insecure-requests`), Vite bound only to IPv6 `::1`, no `GET /` redirect on port `5000` in dev, and no password visibility toggle on `AuthPage.jsx`.
+- **What was wrong with it**:
+  1. `server/src/app.js` lives in `server/src`, so three `..` segments escape the repository root (`D:\client\dist` locally or `/opt/render/project/client/dist` on Render) instead of `<repo>/client/dist`—causing `SERVE_CLIENT=true` in production to return `404 Not found` for all frontend routes.
+  2. Binding Vite only to `::1` refused `127.0.0.1:5173` on Windows, sending `upgrade-insecure-requests`/`HSTS` over HTTP dev risked browser protocol upgrades, opening `http://localhost:5000` showed a raw `404`, and mistyped signup passwords caused silent `LOGIN_FAILED` errors without a Show/Hide toggle.
+- **What I did instead**:
+  1. Fixed `clientDistDir` to `path.resolve(__dirname, '../../client/dist')` in `server/src/app.js`, disabled `hsts` and `upgrade-insecure-requests` outside `production`, and redirected `GET /` on port `5000` to `clientUrl` in `development`.
+  2. Enabled `host: true` in `client/vite.config.js` and added a Show/Hide password toggle + mode-switch error reset in `client/src/pages/AuthPage.jsx` (`client/src/index.css`).
+  3. Verified `GET /` and `GET /shared` return `200` with `SERVE_CLIENT=true`, rebuilt `client/dist`, and passed all 13 automated tests (`npm test`).
+- **Commit**: [`d57ffd0`](https://github.com/Prakash44-dev/TrustVault/commit/d57ffd0)
