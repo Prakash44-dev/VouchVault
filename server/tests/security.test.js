@@ -66,8 +66,11 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
     expect(bobShared.status).toBe(200);
     expect(bobShared.body.documents).toHaveLength(0);
 
-    // Malformed ObjectId returns 400 cleanly
+    // Malformed ObjectId returns 400 cleanly; nonexistent valid ObjectId returns identical 403 (no existence leak)
     expect((await bob.get('/api/documents/not-a-valid-id')).status).toBe(400);
+    const missingIdRes = await bob.get('/api/documents/507f1f77bcf86cd799439011');
+    expect(missingIdRes.status).toBe(403);
+    expect(missingIdRes.body.error).toBe('Access denied: you do not have permission for this document');
   });
 
   it('G3 & G2: enforces VIEW vs DOWNLOAD server-side and revokes access immediately', async () => {
@@ -177,7 +180,7 @@ describe('Security Hard Gates G1-G4 & Upload Hardening', () => {
     const delRes = await alice.delete(`/api/documents/${docId}`);
     expect(delRes.status).toBe(200);
     expect((await alice.get(`/api/documents/${docId}/view`)).status).toBe(404);
-    expect((await bob.get(`/api/documents/${docId}/download`)).status).toBe(404);
+    expect((await bob.get(`/api/documents/${docId}/download`)).status).toBe(403);
     expect((await alice.get('/api/documents/owned')).body.documents).toHaveLength(0);
 
     // Verify 1:1 audit trail integrity across the full lifecycle

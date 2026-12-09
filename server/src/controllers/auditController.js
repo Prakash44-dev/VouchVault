@@ -49,12 +49,14 @@ export async function getDocumentAuditLogs(req, res, next) {
     }
 
     const doc = await Document.findById(documentId).lean();
+    const isAdmin = req.user.role === 'ADMIN';
     if (!doc) {
-      return res.status(404).json({ error: 'Document not found' });
+      return res.status(isAdmin ? 404 : 403).json({
+        error: isAdmin ? 'Document not found' : 'Only the document owner or admin can view audit logs',
+      });
     }
 
     const isOwner = doc.ownerId.toString() === req.user._id.toString();
-    const isAdmin = req.user.role === 'ADMIN';
     if (!isOwner && !isAdmin) {
       return res.status(403).json({ error: 'Only the document owner or admin can view audit logs' });
     }

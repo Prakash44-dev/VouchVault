@@ -7,9 +7,15 @@ export async function resolveDocumentAccess(documentId, user) {
     return { errorStatus: 400, errorMessage: 'Invalid document id' };
   }
 
-  const doc = await Document.findOne({ _id: documentId, isDeleted: false });
-  if (!doc) {
-    return { errorStatus: 404, errorMessage: 'Document not found' };
+  const doc = await Document.findById(documentId);
+  if (!doc || doc.isDeleted) {
+    if ((doc && doc.ownerId.toString() === user._id.toString()) || user.role === 'ADMIN') {
+      return { errorStatus: 404, errorMessage: 'Document not found' };
+    }
+    return {
+      errorStatus: 403,
+      errorMessage: 'Access denied: you do not have permission for this document',
+    };
   }
 
   const isOwner = doc.ownerId.toString() === user._id.toString();
