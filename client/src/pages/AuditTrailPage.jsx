@@ -147,7 +147,7 @@ export default function AuditTrailPage() {
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Timestamp (UTC)</th>
+                  <th>Timestamp</th>
                   <th>Actor</th>
                   <th>Action</th>
                   <th>Document</th>

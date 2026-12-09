@@ -227,6 +227,35 @@ select:focus {
   border-color: transparent;
 }
 
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 4.25rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.45rem;
+  background: transparent;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.25rem 0.55rem;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
 .upload-grid {
   display: grid;
   grid-template-columns: 1fr 1fr auto;

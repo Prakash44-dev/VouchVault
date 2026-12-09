@@ -33,14 +33,18 @@ export function createApp({
   }
 
   app.set('trust proxy', 1);
+  const cspDirectives = {
+    ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+    'frame-src': ["'self'"],
+    'object-src': ["'self'"],
+    'upgrade-insecure-requests': nodeEnv === 'production' ? [] : null,
+  };
   app.use(
     helmet({
+      hsts: nodeEnv === 'production' ? undefined : false,
       contentSecurityPolicy: {
-        directives: {
-          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-          'frame-src': ["'self'"],
-          'object-src': ["'self'"],
-        },
+        useDefaults: false,
+        directives: cspDirectives,
       },
     })
   );
@@ -95,7 +99,7 @@ export function createApp({
   app.use('/api/audit', createAuditRouter());
 
   if (serveClient) {
-    const clientDistDir = path.resolve(__dirname, '../../../client/dist');
+    const clientDistDir = path.resolve(__dirname, '../../client/dist');
     const indexHtml = path.join(clientDistDir, 'index.html');
     if (fs.existsSync(indexHtml)) {
       app.use(express.static(clientDistDir));
@@ -104,6 +108,10 @@ export function createApp({
         return res.sendFile(indexHtml);
       });
     }
+  } else if (nodeEnv === 'development') {
+    app.get('/', (_req, res) => {
+      return res.redirect(clientUrl);
+    });
   }
 
   app.use((_req, res) => {
