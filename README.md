@@ -45,6 +45,6 @@ Runs Vitest + Supertest against `mongodb-memory-server` covering:
 ## Production Deployment (Render Same-Origin Blueprint)
 
 `render.yaml` deploys TrustVault as a single same-origin web service (`SERVE_CLIENT=true`):
-1. Build command: `npm run install:all && npm run build:client`
+1. Build command: `npm --prefix server install --omit=dev && npm --prefix client install --include=dev && npm run build:client`
 2. Start command: `npm --prefix server start`
-3. Configure `MONGODB_URI`, `CLIENT_URL` (your deployed `https://...onrender.com` URL), and optional `ADMIN_BOOTSTRAP_EMAIL` in Render environment variables.
+3. Configure `MONGODB_URI` (plus optional `ADMIN_BOOTSTRAP_EMAIL` or custom `CLIENT_URL`; Render's `RENDER_EXTERNAL_URL` is picked up automatically) in Render environment variables.

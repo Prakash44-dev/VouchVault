@@ -3,8 +3,9 @@ services:
     name: trustvault
     runtime: node
     plan: free
-    buildCommand: npm run install:all && npm run build:client
+    buildCommand: npm --prefix server install --omit=dev && npm --prefix client install --include=dev && npm run build:client
     startCommand: npm --prefix server start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
@@ -16,9 +17,7 @@ services:
         generateValue: true
       - key: AUDIT_HMAC_SECRET
         generateValue: true
-      - key: CLIENT_URL
-        sync: false
       - key: MAX_FILE_SIZE_MB
         value: "10"
       - key: ADMIN_BOOTSTRAP_EMAIL
-        sync: false
+        value: ""
