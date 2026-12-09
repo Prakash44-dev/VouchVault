@@ -87,3 +87,17 @@
   2. Enabled `host: true` in `client/vite.config.js` and added a Show/Hide password toggle + mode-switch error reset in `client/src/pages/AuthPage.jsx` (`client/src/index.css`).
   3. Verified `GET /` and `GET /shared` return `200` with `SERVE_CLIENT=true`, rebuilt `client/dist`, and passed all 13 automated tests (`npm test`).
 - **Commit**: [`d57ffd0`](https://github.com/Prakash44-dev/VouchVault/commit/d57ffd0)
+
+---
+
+### Entry 7 — 2026-12-09 — HMAC-Signed Audit Counter, Mutation Rollback, Fail-Closed CSRF & Prod Secret Guards
+- **What was asked**: Audit `auditService.js`, `Counter.js`, `documentController.js`, and `app.js` for combined `AuditLog` + `Counter` tampering, unaudited mutations on audit failure, fail-open CSRF without `Origin`/`Referer`, and dev fallback secrets in production.
+- **What the AI initially implemented**:
+  1. An unsigned `Counter` (`seq` only), allowing a DB attacker who deletes the newest `AuditLog` and decrements `Counter.seq` together to pass `verifyAuditChain()`.
+  2. Calling `recordAuditEvent()` after `Document`/`Permission` writes without rollback compensation if audit logging failed.
+  3. Allowing cookie-authenticated state-changing requests when both `Origin` and `Referer` headers were absent, and allowing default dev secrets in `createApp()` when `nodeEnv === 'production'`.
+- **What I did instead**:
+  1. Added `headHash` + `hmac` (`computeCounterHmac`) to `Counter` (`server/src/models/Counter.js`, `server/src/services/auditService.js`) plus Mongoose delete-blocking hooks on `Counter`, and added a combined trailing-entry + `Counter.seq` tampering test in `server/tests/audit.test.js`.
+  2. Added compensating rollbacks in `uploadDocument`, `shareDocument`, and `revokeDocumentAccess` (`server/src/controllers/documentController.js`) so mutations revert if `recordAuditEvent()` fails.
+  3. Updated `server/src/app.js` to reject cookie-authenticated mutating `/api` requests missing both `Origin` and `Referer` (`403`, tested in `server/tests/security.test.js`) and fail startup in `production` if `SESSION_SECRET` or `AUDIT_HMAC_SECRET` is weak or default.
+- **Commit**: [`a950822`](https://github.com/Prakash44-dev/VouchVault/commit/a950822)
